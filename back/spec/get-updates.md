@@ -68,14 +68,35 @@ Every response carries `Access-Control-Allow-Origin: *`.
 - `createGetUpdatesHandler(opts = {})` — `(req, res)` Express-shaped handler,
   dependency-free (tests drive it with plain objects).
 
-Consumer contract: NO local copy — the loader fetches the feature from the feat host
-(`FEAT_URL`) at boot; enable with `FEAT_GET_UPDATES_SLOT=route`
+## API (py, v2 — 2026-11-30)
+
+`features/get-updates/v2/py/get-updates.py` — same response contract, py field sources:
+
+- `packages` — consumer's `requirements.txt` (deps + declared ranges verbatim,
+  `*` when bare); `{}` when the file is absent/unreadable.
+- `version` fallback — the `version` field of the consumer's `pyproject.toml`
+  (env `TAG_VERSION` still wins).
+- `framework` — first match in py priority `flask`, `django`, `fastapi`,
+  `tornado`, `bottle` taken from `packages` (`flask@>=2.0`); `unknown` otherwise.
+
+Module entry (backend-slots py loader): `KIND = 'route'`, `DEFAULT_MOUNT =
+'/get-updates'`, `register(app, settings)` — registers `GET <settings['mount']>`
+on the Flask app. File reads anchor to `settings['app_root']` (loader-injected
+consumer root — Passenger hosts do not chdir; a cwd-anchored read silently
+returned `{}`, found live on seer@VH 2026-11-30), falling back to `os.getcwd()`
+for direct loader-less use. `collect_info(opts)` — `{'env': dict, 'cwd': str}` →
+the response object; pure read, throws never. py3.6-compatible, stdlib-only.
+
+Consumer contract (both namespaces): NO local copy — the loader fetches the feature
+from the feat host (`FEAT_URL`) at boot; enable with `FEAT_GET_UPDATES_SLOT=route`
 (+ optional `FEAT_GET_UPDATES_MOUNT=true`).
 
 ## Versions
 
 - **v2** (2026-11-22) — backend-slots v3 entry: `kind 'route'` + `defaultMount` +
   `routes` map (no attach boilerplate); `features` derives from `_SLOT` rows.
+  **py namespace added 2026-11-30** (additive — the js-node files are untouched;
+  see back/test/test_get_updates_v2_py.py).
 - **v1** (2026-11-21) — legacy `attach(app, settings)` entry; `features` from `_MOUNT`
   rows. Stays accessible; stat consumers should use v2.
 

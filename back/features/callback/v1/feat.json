@@ -1,0 +1,14 @@
+{
+  "kind": "middleware",
+  "envs": [
+    { "name": "FEAT_URL", "required": false, "description": "feat host base URL — enables remote resolution of not-vendored features (the only row the CONSUMER side of the loader needs)" },
+    { "name": "FEAT_CALLBACK_SLOT", "required": true, "description": "slot toggle: presence enables the feature (value free-form — the feature registers itself via legacy attach)" },
+    { "name": "FEAT_CALLBACK_VERSION", "required": false, "description": "pin 'vN' or 'latest' (default latest; loader v4+)" },
+    { "name": "FEAT_CALLBACK_ENDPOINT", "required": true, "description": "trigger path to mount, e.g. /add-event — the callback fires after each successful (2xx) response on it; missing = attach throws (feature dormant)" },
+    { "name": "FEAT_CALLBACK_TARGET", "required": true, "description": "absolute http(s) URL of the outbound request; ${ENV} refs allowed" },
+    { "name": "FEAT_CALLBACK_METHOD", "required": false, "description": "get/post/put/patch/delete (default post)" },
+    { "name": "FEAT_CALLBACK_HEADERS", "required": false, "description": "JSON object of outbound headers — where secrets go; ${ENV} refs allowed" },
+    { "name": "FEAT_CALLBACK_BODY", "required": false, "description": "JSON object or string template; absent = default body {{$now}} (current time string — the v1 state-hash); ${ENV} refs allowed" },
+    { "name": "FEAT_CALLBACK_TIMEOUT_S", "required": false, "description": "outbound budget seconds (default 5)" }
+  ]
+}

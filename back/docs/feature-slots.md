@@ -63,17 +63,26 @@ runtime data goes over the bus.
 |---|---|---|
 | `route` (built-in) | HTTP endpoints; path = feature `defaultMount` (`_MOUNT` optional override) | get-updates v2 (`GET /get-updates`), req v1 legacy (`GET|POST /req/:name`) |
 | host-named anchors (e.g. `pre-auth`) | host places `feat.slot(name)` in its middleware chain; middleware features fill it, sorted-id order | — (none yet; planned: auth-interceptor) |
+| self-mounting (legacy attach) | feature registers itself via `app.use(<FEAT_<ID>_ENDPOINT>, mw)` — wraps any host path, no host anchors needed | callback v1 (fires an outbound request after each 2xx response on the trigger path) |
 | `backend-thru` (pre-loader) | direct-registered Flask blueprint | thru (py) `GET|POST /thru` |
 
 Config rows: `FEAT_URL`, `FEAT_<ID>_SLOT=<name>`, optional `FEAT_<ID>_MOUNT=<path|true>`,
 `FEAT_<ID>_<SETTING>`.
+
+**py consumers (2026-11-30):** vendor `features/loader.py` (the py twin,
+`features/loader/v4/py/loader.py` — v4 semantics, py3.6/stdlib-only) and call
+`mount_backend_features(app)` at boot. Route slot + legacy attach only (no
+middleware anchors in py v1); py feature entry = `KIND='route'` +
+`DEFAULT_MOUNT` + `register(app, settings)` (settings include the
+loader-injected `app_root` — Passenger hosts don't chdir; consumer-file reads
+anchor there, not on cwd). First py consumer: seer@back (get-updates v2 py).
 
 ## Consumers today
 
 | project | web feature slots used | back feature slots filled |
 |---|---|---|
 | plst | reference FeatureSlot host (wake-up, http-gate, version-display; js-ext vendors too) | — |
-| stat | app-init, app-version, backend-request, run-retrigger | route: req, get-updates (env-config rows) |
+| stat | app-init, app-version, backend-request, run-retrigger | route: req, get-updates; self-mounting: callback (env-config rows) |
 | safe | project-header (redeploy) | route: req (`/api/req`, TOTP-gated call site) |
 | chat | — | via thru transport (THRU_URL) |
 

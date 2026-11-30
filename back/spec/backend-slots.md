@@ -114,6 +114,42 @@ await feat.mount(app);            // SLOT rows fill anchors + routes
 
 The loader is dependency-free; consumers vendor ONLY `loader.js` (+ `loader.d.ts`).
 
+## py loader (py namespace, v4 semantics — 2026-11-30)
+
+`features/loader/v4/py/loader.py` is the py (Flask/wsgi) twin: same config rows,
+same resolution order (local-first → catalog/manifest-pinned remote fetch), same
+silent-fail doctrine, same version pin + required-env validation via
+`/catalog.json`. Differences from js-node, all forced by the platform:
+
+- Consumers vendor ONE file — `features/loader.py` — and call
+  `mount_backend_features(app)` (sync; py has no await) at boot. There is no
+  `createFeatLoader()`/anchors API in py v1: Flask `before_request` hooks make
+  express-style middleware chains a separate design; no py middleware features
+  exist yet.
+- Remote modules are imported by `exec` into a fresh module (the data:-URL
+  analog) — the fetched URL is `<FEAT_URL>/<id>/<version>/py/<id>.py`
+  (namespace `py` is the loader's identity, same platform rule).
+- py feature entries (a module exposes ONE of these):
+  - `KIND = 'route'` + `DEFAULT_MOUNT` + `register(app, settings)` — the
+    py-native entry: the feature registers its routes itself, so the loader can
+    hand it settings (`mount`, `slot`, `app_root` + `FEAT_<ID>_<SETTING>` rows).
+    Flask has no express-style `(req, res)` handler map to register on its behalf.
+  - `KIND = 'route'` + `DEFAULT_MOUNT` + `ROUTES = {'GET /': view}` — static map
+    of Flask views (return `(body, status, headers)`), paths relative to mount.
+  - legacy `attach(app, settings)` (pre-loader features; thru-style blueprints).
+- `settings['app_root']`: the loader injects the consumer app root (the dir
+  above its own vendored location). Passenger/wsgi hosts do NOT chdir into the
+  app dir — features reading consumer files (requirements.txt, ...) must anchor
+  on `app_root`, not `os.getcwd()` (found live on seer@VH 2026-11-30: a
+  cwd-anchored read silently returned `{}`).
+- py3.6-compatible, stdlib-only (the Timeweb VH host python has no pip of its
+  own; the loader must run inside any consumer venv without new deps).
+
+Tests: `back/test/test_backend_slots_v4_py.py` (discovery/settings, local-first,
+catalog validation + pin, mount override/`true`, manifest fallback, silent-fail,
+legacy attach) — run like the other py suites: `cd back &&
+../.venv-test/bin/pytest test/test_backend_slots_v4_py.py`.
+
 ## Slot registry
 
 The slot a feature typically occupies (naming lives in know/entries/feature-slots.md):
@@ -131,6 +167,8 @@ The slot a feature typically occupies (naming lives in know/entries/feature-slot
   fetch per mount; catalog unreachable → unvalidated mount + manifest fallback.
   Platform rule: the namespace is the loader's identity (js-node hardcoded;
   opts.namespace for tests only). All v3 semantics otherwise unchanged.
+  **py twin** (2026-11-30): `features/loader/v4/py/loader.py` — same v4 semantics,
+  py entry forms + `app_root` injection (see "py loader" above).
 - **v3** (2026-11-22) — named slots: `FEAT_<ID>_SLOT` row is the required toggle;
   `_MOUNT` demoted to optional path override (`true` = feature `defaultMount`);
   feature entries kind route (routes map + defaultMount) / kind middleware;
