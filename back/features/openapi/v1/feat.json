@@ -1,0 +1,9 @@
+{
+  "kind": "route",
+  "defaultMount": "/",
+  "envs": [
+    { "name": "FEAT_OPENAPI_SLOT", "required": false, "description": "set (=route) to mount /openapi.json + /openapi/validate" },
+    { "name": "FEAT_OPENAPI_VERSION", "required": false, "description": "loader version pin (default latest)" },
+    { "name": "FEAT_OPENAPI_MOUNT", "required": false, "description": "mount path override (default /)" }
+  ]
+}
