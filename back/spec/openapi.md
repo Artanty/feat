@@ -76,3 +76,9 @@ specs are visible. `servers: []` means the consumer always prefixes its own base
 
 - v1 (2026-12-05): py + js-node namespaces. Runtime spec generation from route table +
   docstring/metadata conventions, `/openapi/validate`, `servers: []`.
+- v2 (2026-12-07): `openapi-auth` directive (py docstring
+  `openapi-auth: <Header-Name>: <template>`; js-node `handler.openapi.auth =
+  {header, template}`) → operation extension `"x-noy-auth": {header, template}`.
+  Consumers (noy@web) pre-create the header row `Header-Name: <template>` on
+  import/sync. Templates only — **secrets never enter the spec** (it is served
+  unauthenticated); values resolve from consumer env vars (`{{var}}`).
