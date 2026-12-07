@@ -120,9 +120,11 @@ def _operation(method, path, doc):
 
 def _build_spec():
     app = current_app._get_current_object()
+    # hosts set app.config['OPENAPI_TITLE'] for a proper identity (the Flask
+    # import name is often just "app"); js-node analog: app.set('openapi title')
     spec = {
         'openapi': '3.0.3',
-        'info': {'title': app.name or 'flask-app', 'version': '0'},
+        'info': {'title': app.config.get('OPENAPI_TITLE') or app.name or 'flask-app', 'version': '0'},
         'servers': [],
         'paths': {},
     }
