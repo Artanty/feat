@@ -1,0 +1,11 @@
+{
+  "kind": "boot",
+  "envs": [
+    { "name": "FEAT_URL", "required": false, "description": "feat host base URL — enables remote resolution of not-vendored features (the only row the CONSUMER side of the loader needs)" },
+    { "name": "FEAT_STAT_EVENT_SLOT", "required": true, "description": "slot toggle: presence enables the feature — attach fires the boot event once at mount (backend init phase)" },
+    { "name": "FEAT_STAT_EVENT_VERSION", "required": false, "description": "pin 'vN' or 'latest' (default latest; loader v4+)" },
+    { "name": "FEAT_STAT_EVENT_TARGET", "required": false, "description": "absolute http(s) URL of the stat /add-event endpoint; ${ENV} refs allowed — default ${STAT_URL}/add-event (STAT_URL is serf-injected into every deployed backend's .env)" },
+    { "name": "FEAT_STAT_EVENT_STAGE", "required": false, "description": "stage to report (default RUNTIME_START — stat v2's terminal green timeline row)" },
+    { "name": "FEAT_STAT_EVENT_TIMEOUT_S", "required": false, "description": "outbound budget seconds per attempt (default 10; 1 retry at 1s + 1 at 3s on top)" }
+  ]
+}
