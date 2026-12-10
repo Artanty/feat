@@ -1179,3 +1179,19 @@ INSIDE _fetch. docs/thru.md v3 row. noy vendored v3 + verified locally (echo ser
 received the full verify-shaped body) — see noy DECISIONS. feat's -d NOT urgent for
 chat (THRU_URL=noy); rides the next feat deploy.
 
+
+## 2026-12-10 — deploy-verify v1 (js-node): stat-side post-deploy prod-URL verifier — local, tests green
+
+New feature `features/deploy-verify/v1`: stat fills its `route` slot with
+`POST /deploy-verify`; serf slave workflows (v2, web deploys) call it as the
+last step with {projectId, namespace, tagVersion, url, workflowRunId}. The
+feature polls `<url>/version.json` (cache-buster `?_=`) every 10s up to 5min
+(FEAT_DEPLOY_VERIFY_* rows) and fires the terminal RUNTIME_START with
+`runUrl` = prod URL on match — stat's green "deploy live" row gains the
+live-web link; timeout → same stage with isError + last-seen-vs-expected
+error. Reuses RUNTIME_START presentation on purpose (user call): no new stage
+vocabulary, webs join backends' "backend booted — deploy live" semantics.
+version.json is written by the SLAVE workflow into dist/ (no web-app code).
+Dedupe: one job per (projectId, namespace, tagVersion), in-memory registry.
+spec/docs/tests follow SDD conventions; slot map updated (route slot +
+stat consumer row). 17 contract tests pass locally. NOT committed/deployed.

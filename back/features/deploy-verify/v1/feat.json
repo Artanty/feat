@@ -1,0 +1,15 @@
+{
+  "kind": "route",
+  "defaultMount": "/deploy-verify",
+  "envs": [
+    { "name": "FEAT_URL", "required": false, "description": "feat host base URL — enables the loader's remote resolution (features are fetched from here at boot)" },
+    { "name": "FEAT_DEPLOY_VERIFY_SLOT", "required": true, "description": "slot toggle: presence enables the feature; 'route' is the built-in HTTP-endpoint slot" },
+    { "name": "FEAT_DEPLOY_VERIFY_VERSION", "required": false, "description": "pin 'vN' or 'latest' (default latest)" },
+    { "name": "FEAT_DEPLOY_VERIFY_MOUNT", "required": false, "description": "optional route-path override; 'true' or absent = defaultMount /deploy-verify" },
+    { "name": "FEAT_DEPLOY_VERIFY_TARGET", "required": false, "description": "stat endpoint for the terminal RUNTIME_START event; ${ENV} refs allowed (default ${STAT_URL}/add-event)" },
+    { "name": "FEAT_DEPLOY_VERIFY_INTERVAL_MS", "required": false, "description": "poll interval in ms (default 10000, min 1000)" },
+    { "name": "FEAT_DEPLOY_VERIFY_TIMEOUT_MS", "required": false, "description": "total poll budget in ms (default 300000)" },
+    { "name": "FEAT_DEPLOY_VERIFY_FETCH_TIMEOUT_S", "required": false, "description": "per-request budget seconds (default 10)" },
+    { "name": "STAT_URL", "required": false, "description": "stat backend base URL — the default target expands against it" }
+  ]
+}

@@ -61,7 +61,7 @@ runtime data goes over the bus.
 
 | slot | what it is | residents |
 |---|---|---|
-| `route` (built-in) | HTTP endpoints; path = feature `defaultMount` (`_MOUNT` optional override) | get-updates v2 (`GET /get-updates`), req v1 legacy (`GET|POST /req/:name`) |
+| `route` (built-in) | HTTP endpoints; path = feature `defaultMount` (`_MOUNT` optional override) | get-updates v2 (`GET /get-updates`), deploy-verify v1 (`POST /deploy-verify`, stat-side deploy verifier), req v1 legacy (`GET|POST /req/:name`) |
 | host-named anchors (e.g. `pre-auth`) | host places `feat.slot(name)` in its middleware chain; middleware features fill it, sorted-id order | — (none yet; planned: auth-interceptor) |
 | self-mounting (legacy attach) | feature registers itself via `app.use(<FEAT_<ID>_ENDPOINT>, mw)` — wraps any host path, no host anchors needed | callback v1 (fires an outbound request after each 2xx response on the trigger path) |
 | `backend-thru` (pre-loader) | direct-registered Flask blueprint | thru (py) `GET|POST /thru` |
@@ -82,7 +82,7 @@ anchor there, not on cwd). First py consumer: seer@back (get-updates v2 py).
 | project | web feature slots used | back feature slots filled |
 |---|---|---|
 | plst | reference FeatureSlot host (wake-up, http-gate, version-display; js-ext vendors too) | — |
-| stat | app-init, app-version, backend-request, run-retrigger | route: req, get-updates; self-mounting: callback (env-config rows) |
+| stat | app-init, app-version, backend-request, run-retrigger | route: req, get-updates, deploy-verify; self-mounting: callback (env-config rows) |
 | safe | project-header (redeploy) | route: req (`/api/req`, TOTP-gated call site) |
 | chat | — | via thru transport (THRU_URL) |
 
