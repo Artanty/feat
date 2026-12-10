@@ -1195,3 +1195,14 @@ version.json is written by the SLAVE workflow into dist/ (no web-app code).
 Dedupe: one job per (projectId, namespace, tagVersion), in-memory registry.
 spec/docs/tests follow SDD conventions; slot map updated (route slot +
 stat consumer row). 17 contract tests pass locally. NOT committed/deployed.
+
+## 2026-12-10 (2) — deploy-verify v2: relative _TARGET — local, tests green
+
+Live debugging found stat@back running with FEAT_DEPLOY_VERIFY_TARGET=/add-event
+(safe row, relative path — intent: "the feature lives INSIDE stat, post to my own
+endpoint"). v1 rejected it (misconfigured: target must be http(s)) — every verify
+succeeded but the terminal RUNTIME_START died before landing. v2 resolves a
+leading-/ target against the host's own PORT (http://localhost:<PORT><path>),
+so no absolute self-URL row needs syncing with wherever stat is hosted.
+v1 untouched (published = immutable). 20/20 tests (v2 suite adds 3
+relative-target cases). NOT committed/deployed.

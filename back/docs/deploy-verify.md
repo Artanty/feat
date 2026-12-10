@@ -24,7 +24,7 @@ means *verified live at the prod URL*, not *workflow exited 0*.
 |---|---|---|---|
 | `FEAT_URL` | for remote load | — | feat host base URL; the loader fetches the feature from here at boot |
 | `FEAT_DEPLOY_VERIFY_SLOT` | **yes (toggle)** | — | presence enables the feature; value `route` |
-| `FEAT_DEPLOY_VERIFY_TARGET` | no | `${STAT_URL}/add-event` | stat endpoint for the terminal event; `${ENV}` refs allowed; unset target AND unset `STAT_URL` = misconfigured (route answers 500) |
+| `FEAT_DEPLOY_VERIFY_TARGET` | no | `${STAT_URL}/add-event` | stat endpoint for the terminal event; `${ENV}` refs allowed; unset target AND unset `STAT_URL` = misconfigured (route answers 500). **v2:** a leading-`/` relative value (e.g. `/add-event`) means "my own endpoint" — resolved against the host's `PORT` |
 | `FEAT_DEPLOY_VERIFY_INTERVAL_MS` | no | `10000` | poll interval (clamped to >=1000) |
 | `FEAT_DEPLOY_VERIFY_TIMEOUT_MS` | no | `300000` | total poll budget |
 | `FEAT_DEPLOY_VERIFY_FETCH_TIMEOUT_S` | no | `10` | per-request budget seconds |

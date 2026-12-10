@@ -61,7 +61,7 @@ fire-and-forget); a job can take up to the timeout to resolve.
 | env | effect |
 |---|---|
 | `FEAT_DEPLOY_VERIFY_SLOT` | loader toggle — presence enables the feature |
-| `FEAT_DEPLOY_VERIFY_TARGET` | stat endpoint for the terminal event; `${ENV}` refs allowed. Default `${STAT_URL}/add-event`; unset AND unset `STAT_URL` → route answers 500 (misconfigured) |
+| `FEAT_DEPLOY_VERIFY_TARGET` | stat endpoint for the terminal event; `${ENV}` refs allowed. Default `${STAT_URL}/add-event`; unset AND unset `STAT_URL` → route answers 500 (misconfigured). **v2:** a leading-`/` relative value (e.g. `/add-event`) resolves against the host's own `PORT` (`http://localhost:<PORT>/add-event`) — the feature's natural home is the stat backend itself |
 | `FEAT_DEPLOY_VERIFY_INTERVAL_MS` | poll interval (default 10000, min 1000) |
 | `FEAT_DEPLOY_VERIFY_TIMEOUT_MS` | total poll budget (default 300000, min interval) |
 | `FEAT_DEPLOY_VERIFY_FETCH_TIMEOUT_S` | per-request budget seconds (default 10) |
