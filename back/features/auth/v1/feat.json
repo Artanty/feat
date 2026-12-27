@@ -1,0 +1,9 @@
+{
+  "kind": "middleware",
+  "envs": [
+    { "name": "FEAT_AUTH_SLOT", "required": true, "description": "anchor/attach mount toggle — absent = feature dormant" },
+    { "name": "FEAT_AUTH_STORAGE_DIR", "required": false, "description": "save-temp storage root (default: storage)" },
+    { "name": "FEAT_AUTH_ENDPOINT", "required": false, "description": "save-temp ingest route base (default: /save-temp)" },
+    { "name": "FEAT_AUTH_PUBLIC_PATHS", "required": false, "description": "comma-separated paths the validation middleware skips" }
+  ]
+}

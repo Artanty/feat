@@ -6,8 +6,33 @@ requests must pause and retry once the fix lands, without every caller knowing a
 http-gate is that interceptor: on a config-matched failure it makes ONE bus request to a
 declared **recovery provider**, parks failed requests, holds new ones before send, and
 replays everything when the provider answers. Canonical providers: feat `wake-up` v2
-(503 → wake the container), a future auth feature (401 → refresh token) — the gate knows
-neither by name.
+(503 → wake the container), feat `auth` v1 (401 → refresh token / re-login) — the gate
+knows neither by name.
+
+## v4 — per-rule recovery (supersedes nothing; additive)
+
+v3 (and earlier) declared ONE global `recovery` for all rules. v4 lets a RULE carry
+its own recovery, so one gate covers different failures with different providers
+(the live case: 503 → wake-up, 401 → auth.refresh):
+
+    rules: [
+      { on: 'ERROR', trigger: 401, recovery: { event: 'auth.refresh', timeoutMs: 60000 } },
+      { on: 'ERROR', trigger: 503 },          // no recovery → the global one
+      { on: 'NETWORK' },
+    ],
+    recovery: { event: 'wake-up', payload: { target: '…' } },
+
+- `rules[].recovery` — same shape as the global `recovery` (`{event, payload?}`,
+  plus `timeoutMs` which wins over the global `timeoutMs`). Absent → global.
+- The gate is misconfigured (passthrough) only when NO recovery exists at all: the
+  global becomes optional when at least one rule carries a `recovery` with an event
+  (js-ext rules address theirs by `target` instead — both accepted).
+- **Rule-scoped loop guard (v4 change to episode rule 5):** a replayed request that
+  fails again with the SAME rule never retriggers; a replay that now matches a
+  DIFFERENT rule chains into a fresh episode with that rule's recovery
+  (wake 503 → replay → 401 → auth.refresh → replay). Single-flight per episode is
+  unchanged; all other v2/v3 episode semantics are kept verbatim.
+
 
 Spec-driven rule: **this file is the contract**. The tests (`back/test/http-gate.test.mjs`)
 pin it; an implementation in any language/framework passes when it satisfies both. Framework

@@ -21,6 +21,7 @@ HTTP layer                                                      absent = dormant
 │ backend-request (on error)     │                        the feature at boot (latest)
 │   http-gate  window.featGate   │                        │
 │   wake-up (manual mode)        │                        ▼
+│   auth (401 → auth.refresh)    │
 └────────────────────────────────┘    ┌───────────────────────┬───────────────────────┐
                                       │ route slot (built-in) │ host anchors (any name)│
 chrome                                 │  path = defaultMount  │  placed by host code:  │
@@ -51,7 +52,8 @@ use the `web-`/`back-` wording; slot IDs stay as deployed (a future uniform
 | `app-version` | persistent chrome (header/footer) | version-display (`<deploy-info>`) |
 | `project-header` | opened project's header | redeploy v1 (`<redeploy-button>`) |
 | `run-retrigger` | deploy-run detail header; re-runs that project's last deploy (thru-routed when the src backend sleeps) | redeploy v3 (`<redeploy-button>` with `thru` attr, click-time attrs) |
-| `backend-request` | error-activated in the HTTP layer | http-gate (`window.featGate`), wake-up manual |
+| `backend-request` | error-activated in the HTTP layer | http-gate (`window.featGate`; v4 per-rule recovery), wake-up manual, auth (`auth.refresh` 401-recovery provider) |
+| `auth` | login/session chrome; the element + its bus serves live for the gate | auth v1 (`<auth-login>`, au-back-url attr → PRJ_AU_BACK_URL) |
 
 Host wrappers: plst `FeatureSlot.tsx` (config from `/api/features`), safe
 `feature-slot.component.ts` (local-constant config). Attrs are build-time strings;
@@ -62,7 +64,7 @@ runtime data goes over the bus.
 | slot | what it is | residents |
 |---|---|---|
 | `route` (built-in) | HTTP endpoints; path = feature `defaultMount` (`_MOUNT` optional override) | get-updates v2 (`GET /get-updates`), deploy-verify v1 (`POST /deploy-verify`, stat-side deploy verifier), req v1 legacy (`GET|POST /req/:name`) |
-| host-named anchors (e.g. `pre-auth`) | host places `feat.slot(name)` in its middleware chain; middleware features fill it, sorted-id order | — (none yet; planned: auth-interceptor) |
+| host-named anchors (e.g. `pre-auth`) | host places `feat.slot(name)` in its middleware chain; middleware features fill it, sorted-id order | auth v1 (legacy attach: Bearer validation from save-temp files + /save-temp ingest) |
 | self-mounting (legacy attach) | feature registers itself via `app.use(<FEAT_<ID>_ENDPOINT>, mw)` — wraps any host path, no host anchors needed | callback v1 (fires an outbound request after each 2xx response on the trigger path) |
 | `backend-thru` (pre-loader) | direct-registered Flask blueprint | thru (py) `GET|POST /thru` |
 
