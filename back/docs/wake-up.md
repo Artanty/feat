@@ -22,6 +22,14 @@ URL-parsed wake 'way' (strategy):
    Awake = status ≠ 503 (the sleeping wake-page response) and status ∈
    {200, 204, 301, 302, 401, 403, 404} — an auth-rejecting server is an awake server.
    Network errors keep polling until `timeout`.
+   **v5 readiness probe** — the poll target is configurable: payload `probe`
+   `{path, method ('HEAD'|'GET'), headers}` (js-ext: `opts.probe`; element attrs
+   `probe-path` / `probe-method` / `probe-headers` as JSON). A probe with headers is a
+   PREFLIGHTED request — the exact class the app's own traffic uses: while the app
+   behind a snapdeploy edge is still warming, the CORS preflight fails, the probe fetch
+   REJECTS, and the wake keeps polling (found live on plist.twc1.net, 2026-12-27: the
+   edge answered `HEAD /` 200 while the app could not serve — v4 resolved "awake" on
+   that lie and every replay died). No probe config = the v4 default.
 4. **`mode="noy"`** — instead of doing the work itself, the component calls noy/back's
    `GET {proxy}/make-wake-request?target=…&app=…` which wakes (and waits) server-side;
    the component reads `{request: "completed", wake: {awake, attempts, elapsedMs, strategy}}`.
@@ -54,6 +62,9 @@ envs to attributes:
 | `interval` | `3000` | poll interval, ms |
 | `timeout` | `185000` | wake budget, ms (~3 min, matches snapdeploy's wake page) |
 | `manual` | off (v2) | stay dormant on connect — wake only via bus requests |
+| `probe-path` | — (v5) | readiness probe path on the target (default: probe the root) |
+| `probe-method` | `HEAD` (v5) | probe method, `HEAD` or `GET` |
+| `probe-headers` | — (v5) | JSON object of probe request headers — set this to make the probe a preflighted request matching the app's real traffic |
 
 ## Outputs & triggers
 
@@ -77,7 +88,7 @@ wake error), pulsing dot, attempts, live elapsed seconds.
   zero pings); wakes happen only when the app's own traffic proves sleep (a 503), called
   over the bus:
 
-      featBus.request('wake-up', { target, mode?, proxy?, project? },
+      featBus.request('wake-up', { target, mode?, proxy?, project?, probe? },
                       { timeoutMs: >= wake budget })
         → resolves { awake: true, attempts, elapsedMs, strategy }
         → rejects on timeout/error (Error with message; bus wraps it into an error envelope)
@@ -130,3 +141,7 @@ same v2 wake core as a plain module — attach it to `globalThis.featWakeUp`. MV
 - **v4** (2026-11-16) — noy mode survives a cold noy (TW VH fast-fail): make-wake-request
   network failures retried every 3s within the wake budget; bus payload proxy/project now
   reach runNoy (v3 read only attributes).
+- **v5** (2026-12-27) — configurable readiness probe (payload `probe` / attrs
+  `probe-path`/`probe-method`/`probe-headers` / js-ext `opts.probe`): wake resolves only
+  when a request of the app's OWN class (preflighted, if headers are set) genuinely
+  succeeds — HEAD-on-root 200 from a snapdeploy edge no longer counts as awake.
