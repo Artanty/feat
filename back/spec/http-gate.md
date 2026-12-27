@@ -27,7 +27,8 @@ separate versions — v2 of the gate logic is v2 in every namespace.
     {
       rules:    [{ on: 'ERROR', trigger: 503, url_pattern: 'api/' }],
       recovery: { event: 'wake-up', payload: { target: '…' } },
-      timeoutMs: 200000        // recovery budget; MUST exceed the provider's own timeout
+      timeoutMs: 200000,       // recovery budget; MUST exceed the provider's own timeout
+      preflight: { url: 'https://back/healthz', timeoutMs: 8000 }   // v3, optional
     }
 
 - `rules[].on` — `'ERROR'` (a readable HTTP failure status) or `'NETWORK'` (v2: the
@@ -45,6 +46,9 @@ separate versions — v2 of the gate logic is v2 in every namespace.
 - `recovery.payload` — passed through VERBATIM; the gate never inspects or alters it.
 - `timeoutMs` — the bus request timeout; the bus default is only 5000ms, a recovery can
   run minutes (a wake ~3 min), so this MUST cover the provider's budget.
+- `preflight` (v3, optional) — a cheap probe request fired BEFORE the app's first product
+  request, so a sleeping backend is woken proactively instead of fed a doomed request
+  burst. See **Versions** below for semantics.
 
 ## Loading signals
 
@@ -103,5 +107,41 @@ The ONLY host-specific part is the pipeline hook. An adapter must:
   runtime fetch, per the feature contract),
 - pick a recovery provider that honors resolve=resume / reject=give-up (wake-up v2 does:
   it resolves on awake, rejects on timeout).
+
+## Versions
+
+- **v3** (2026-12-27) — proactive `preflight`. Found live on plist.twc1.net: the
+  reactive design let the app's whole boot burst (~9 GETs) hit a sleeping snapdeploy
+  container — every one `ERR_TIMED_OUT` — before the FIRST failure could park the rest,
+  and only then did the wake POST leave. v3 makes first contact ONE cheap probe:
+
+  - **Lazy and once.** The probe starts on the app's FIRST gated request, once per gate
+    instance — pages that never call the API never probe. That first request and any
+    concurrent ones are HELD (the existing hold-before-send queue) until the probe
+    settles; nothing is sent to a possibly-sleeping backend on blind trust.
+  - **Judged by the same rules.** The probe goes through the same transport and is
+    evaluated by the same `rules`:
+    `response.ok` → probe passes, held requests release in original order, state `idle`;
+    a matching failure (readable rule status, or transport rejection) → the episode
+    starts with the probe as its first failure — ONE recovery before any product
+    request was ever sent, then held requests replay once (episode semantics unchanged);
+    a NON-matching failure (e.g. 500 against a 503-rule) → the backend is awake but
+    broken — held requests release untouched and each reports its own real failure.
+    `url_pattern` applies to the probe URL like any other: a probe that can never match
+    can only pass or pass-through, never recover.
+  - **Probe timeout.** Adapters SHOULD inject `deps.probe(url, timeoutMs)` backed by an
+    AbortController (js-web does). Without one the core races the plain transport
+    against `timeoutMs` — a timeout is treated as a transport rejection, and the
+    un-aborted request is left to dangle. `timeoutMs` missing or <= 0 → no timeout.
+  - **Silent probe.** The probe emits no loading signals; an episode begun by the probe
+    signals exactly like any v2 episode (the probe is fast — a sleeping snapdeploy
+    answers a simple GET with a readable 503 in ~50ms, so a backdrop flash would only
+    flicker).
+  - `gate.state()` may additionally report `'probing'`.
+  - Misconfigured preflight (no `url` string) → no probe: v3 behaves exactly like v2.
+- **v2** — the NETWORK rule: a transport rejection (fetch TypeError) can be declared
+  recoverable, because a sleeping backend may not answer CORS preflights — preflighted
+  calls then die as network errors before any status could be read.
+- **v1** — ERROR rules only, bus recovery, single-flight episodes.
 
 Edit HERE, re-publish to `features/`; never edit a published version dir in place.
