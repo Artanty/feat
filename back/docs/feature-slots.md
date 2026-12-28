@@ -67,10 +67,18 @@ host's `PRJ_AU_BACK_URL` row non-empty), the host holds ALL project requests unt
 user is signed in. The pattern (first consumer: plst@web 2026-12-28; tot p@web proved
 the UX with its own login):
 
-1. Boot only the pre-backend slots — `app-infra` (bus, global-loading) and `auth`
-   (`<auth-login>`). These load from the feat host, never the project backend:
-   no wake, no boot aggregate, no `/api/features` — the request storm a sleeping
-   snapdeploy container would otherwise eat starts only AFTER auth.
+1. Boot only the pre-backend slots — `app-infra` (bus, global-loading), `auth`
+   (`<auth-login>`) and **`app-version`** (`<deploy-info>` — the version badge is a
+   BASIC pre-auth element: the user should see WHAT they are about to log into).
+   These load from the feat host, never the project backend: no wake, no boot
+   aggregate, no `/api/features` — the request storm a sleeping snapdeploy
+   container would otherwise eat starts only AFTER auth. `app-version` needs a
+   BAKED bootstrap row for this (the config fetch is banned pre-auth) — pin it to
+   the same version the backend's features config serves, so the badge is
+   identical on both screens. Slots mounted on the gate screen must skip the
+   config fetch entirely (plst: `FeatureSlot bootstrapOnly` — otherwise the
+   config hook smuggles the product boot in through the gate screen, found live
+   in the plst HAR 2026-12-28).
 2. Gate on the bus: `featBus.request('auth.session')` non-null = signed in. While
    null, render the auth card alone (a spinner while featBus/the feat host warms).
 3. On sign-in, mount the real app subtree — the regular boot (wake episode, one boot
