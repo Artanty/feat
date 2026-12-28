@@ -24,6 +24,9 @@
   //   exact class the app's own traffic uses): while the app is warming, the CORS
   //   preflight fails → the probe fetch REJECTS → keep polling; resolve only when a real
   //   request shape genuinely succeeds. Default (no probe config) = v4 behavior.
+  // v5.1: an in-flight wake survives element DISCONNECT (and an unreadable noy reply
+  //   fails instead of hanging) — waiters must always settle, or the http-gate parks
+  //   the whole app until its bus timeout (found live, plist.twc1.net HAR 2026-12-28).
   // See /docs/wake-up on the feat host for the full contract.
   var DEFAULT_INTERVAL_MS = 3000;
   var DEFAULT_TIMEOUT_MS = 185000; // ~3 min, matches snapdeploy's own wake page
@@ -48,7 +51,18 @@
       this.start();
     }
     disconnectedCallback() {
-      this.stop('disconnected');
+      // v5.1: a wake in flight ALWAYS settles its waiters. Disconnecting the element
+      // mid-episode (found live on plist.twc1.net, HAR 2026-12-28: the host's auth gate
+      // unmounted the shell — and this slot with it — while the noy wake ran) used to
+      // stop() the state machine, so succeeded()/timedOut() returned early and the
+      // http-gate's bus request dangled until its 200s timeout with zero network. The
+      // detached element object lives on: stop only the UI (render timer) and the serve
+      // registration, let the episode finish and settle.
+      if (this.__state === 'waking') {
+        if (this.__renderTimer) { clearTimeout(this.__renderTimer); this.__renderTimer = null; }
+      } else {
+        this.stop('disconnected');
+      }
       if (this.__unserve) this.__unserve();
     }
     attributeChangedCallback(name, oldV, newV) {
@@ -282,6 +296,12 @@
               self.setState('timeout', 'noy returned ' + resp.status);
               self.fireTimeout(wake);
             }
+          }).catch(function () {
+            // v5.1: an unreadable noy reply (empty/truncated body) must fail the
+            // episode, not strand the waiters — same 200s dangle as the disconnect bug.
+            if (self.__stopped) return;
+            self.setState('error', 'noy reply unreadable');
+            self.fireTimeout({});
           });
         }, function (err) {
           // v4: a network rejection (no HTTP response) from a noy hosted on a cold
