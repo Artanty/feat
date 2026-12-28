@@ -101,9 +101,37 @@ collapses slashes (doro's `sanitizePath`).
 Pure exports for tests/other consumers: `shortHash`, `tokenFilePath(storageDir, origin, token)`,
 `createAuthMiddleware(opts)`, `createSaveTempHandlers(opts)`.
 
-## Deliberate non-goals (v1)
+## v2 — `<auth-user>` display chrome + `auth.signout`
+
+Everything in v1 is v2 VERBATIM (login element, endpoints, storage, `auth.session`/
+`auth.refresh` serves, auto-header, events, bundle mechanics; js-node byte-identical —
+published versions are never edited, so v2 is a new dir, not a patch). v2 adds:
+
+- **Second js-web element `<auth-user>`** in the same bundle — the signed-in display
+  chrome for the host's header. Reads the SAME localStorage session, no attributes
+  required, renders NOTHING when signed out (the login element owns that screen).
+  `signout` attribute: absent (default) shows a sign-out control; `"off"` = name only.
+  Re-renders on the `auth-signed-in` / `auth-refreshed` / `auth-signed-out` events
+  (bubbling from `<auth-login>` through document), so the name follows every session
+  change; disconnect removes the listeners and the serve.
+- **Bus serve `auth.signout`** — clears `accessToken`/`refreshToken`/`userName`, fires
+  `auth-signed-out` on the serving element, resolves `{signedOut: true}`, never rejects.
+  Served by BOTH elements (bus first-handler-wins): `<auth-login>` registers it in
+  `bindBus` so the serve exists even in hosts that mount only the login; `<auth-user>`
+  registers it as its own fallback for hosts that mount only the display.
+- Version payloads: `feat:ready` now reports `version: 'v2'` (auth-user adds
+  `element: 'auth-user'`).
+
+Consumer pattern (the reason v2 exists): **auth gating** — the host boots its feat
+slots (bus + auth) WITHOUT any project data, gates the whole app on `auth.session`
+being non-null, and only after sign-in starts the product requests (backend wake,
+boot aggregate, resources). Documented as a recipe in docs/feature-slots.md; the
+signed-in name renders via `<auth-user>` in the host's header slot.
+
+## Deliberate non-goals (v2)
 
 - Token re-push to consumer backs after refresh (needs a live validating consumer;
-  v2 — au refresh response will carry a `consumers` handshake).
+  v3 — au refresh response will carry a `consumers` handshake).
 - JWT signature verification (the platform validates by file presence by design).
-- Logout propagation (local storage clear only).
+- Logout propagation beyond localStorage (a py/Flask port of the js-node middleware
+  for consumer backs is separate future work).

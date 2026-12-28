@@ -46,3 +46,22 @@ backend-slots loader; nothing else changes.
 | `FEAT_AUTH_STORAGE_DIR` | no | save-temp root (default `storage`) |
 | `FEAT_AUTH_ENDPOINT` | no | ingest route base (default `/save-temp`) |
 | `FEAT_AUTH_PUBLIC_PATHS` | no | comma list of paths the middleware skips |
+
+## v2 — `<auth-user>` + `auth.signout`
+
+Contract: spec/auth.md ("v2" section). Everything v1 is verbatim; the same bundle gains:
+
+- `<auth-user>` — signed-in display chrome for the host's header (`auth-display` slot).
+  No attributes needed; renders nothing signed out; `signout="off"` = name only.
+- Bus serve `auth.signout` (served by both elements, first-handler-wins): clears the
+  localStorage session, fires `auth-signed-out`, resolves `{signedOut: true}`.
+
+Auth gating (the consumer pattern v2 exists for): boot bus + auth slots alone, gate the
+app on `auth.session`, start project requests only after sign-in — recipe in
+docs/feature-slots.md ("Auth gating recipe").
+
+```html
+<script src="https://feat.twc1.net/auth/v2/js-web/"></script>
+<auth-login au-back-url="https://au.example"></auth-login>
+<auth-user></auth-user>
+```

@@ -53,11 +53,35 @@ use the `web-`/`back-` wording; slot IDs stay as deployed (a future uniform
 | `project-header` | opened project's header | redeploy v1 (`<redeploy-button>`) |
 | `run-retrigger` | deploy-run detail header; re-runs that project's last deploy (thru-routed when the src backend sleeps) | redeploy v3 (`<redeploy-button>` with `thru` attr, click-time attrs) |
 | `backend-request` | error-activated in the HTTP layer | http-gate (`window.featGate`; v4 per-rule recovery), wake-up manual, auth (`auth.refresh` 401-recovery provider) |
-| `auth` | login/session chrome; the element + its bus serves live for the gate | auth v1 (`<auth-login>`, au-back-url attr → PRJ_AU_BACK_URL) |
+| `auth` | login/session chrome; the element + its bus serves live for the gate | auth v2 (`<auth-login>`, au-back-url attr → PRJ_AU_BACK_URL; v1 = same login element) |
+| `auth-display` | persistent chrome (header): signed-in name + sign-out | auth v2 (`<auth-user>`; renders nothing signed-out; `signout="off"` = name only) |
 
 Host wrappers: plst `FeatureSlot.tsx` (config from `/api/features`), safe
 `feature-slot.component.ts` (local-constant config). Attrs are build-time strings;
 runtime data goes over the bus.
+
+## Auth gating recipe (web consumers)
+
+Gate-before-data: when the auth feature is active (a baked `auth` bootstrap row AND the
+host's `PRJ_AU_BACK_URL` row non-empty), the host holds ALL project requests until the
+user is signed in. The pattern (first consumer: plst@web 2026-12-28; tot p@web proved
+the UX with its own login):
+
+1. Boot only the pre-backend slots — `app-infra` (bus, global-loading) and `auth`
+   (`<auth-login>`). These load from the feat host, never the project backend:
+   no wake, no boot aggregate, no `/api/features` — the request storm a sleeping
+   snapdeploy container would otherwise eat starts only AFTER auth.
+2. Gate on the bus: `featBus.request('auth.session')` non-null = signed in. While
+   null, render the auth card alone (a spinner while featBus/the feat host warms).
+3. On sign-in, mount the real app subtree — the regular boot (wake episode, one boot
+   aggregate, resources) runs for the first time with a live token. Follow
+   `auth-signed-in` / `auth-refreshed` / `auth-signed-out` (the login element fires
+   them; they bubble through document) to switch back to the card on sign-out.
+4. The signed-in name lives in the `auth-display` slot (`<auth-user>`) — one element,
+   same bundle, other hosts drop it in their header verbatim.
+5. Auth INACTIVE (missing row, dev/local) → render the app at once; the gate must be
+   a no-op passthrough, never a lockout.
+
 
 ## back feature slots (back, loader v3)
 
